@@ -797,6 +797,7 @@ tbody tr:hover{background:#FCFCFA}
         <div class="card">
           <div class="card-head">
             <h3><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>Kotak Masuk</h3>
+            <button type="button" class="btn btn-primary btn-sm member-only" id="btnComposeAdmin">Pesan ke Admin</button>
             <button type="button" class="btn btn-ghost btn-sm" id="btnReadAllInbox">Tandai semua dibaca</button>
           </div>
           <div class="card-body" id="inboxBody"></div>
@@ -1437,6 +1438,37 @@ tbody tr:hover{background:#FCFCFA}
   </div>
 </div>
 
+<!-- ═══════════════ MODAL: PESAN KE ADMIN (DARI USER) ═══════════════ -->
+<div class="modal-overlay" id="adminMsgModal" role="dialog" aria-modal="true" aria-labelledby="adminMsgTitle">
+  <div class="modal modal-sm">
+    <div class="modal-head">
+      <h3 id="adminMsgTitle">Pesan ke Admin</h3>
+      <button class="icon-btn" data-close-modal="adminMsgModal" aria-label="Tutup"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg></button>
+    </div>
+    <form id="formAdminMsg" novalidate>
+      <div class="modal-body">
+        <div class="field">
+          <label for="adminMsgRecipient">Penerima (Admin)</label>
+          <select class="plain-input" id="adminMsgRecipient"></select>
+        </div>
+        <div class="field">
+          <label for="adminMsgSubject">Judul</label>
+          <input class="plain-input" type="text" id="adminMsgSubject" placeholder="mis. Permisi, soal pengembalian LCD">
+        </div>
+        <div class="field">
+          <label for="adminMsgMessage">Pesan <span class="req">*</span></label>
+          <textarea class="plain-input" id="adminMsgMessage" rows="4" placeholder="Tulis pesan untuk admin..."></textarea>
+        </div>
+        <div class="error-text" id="adminMsgError" role="alert"></div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-ghost" data-close-modal="adminMsgModal">Batal</button>
+        <button type="submit" class="btn btn-primary" id="btnSendAdminMsg">Kirim Pesan</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <!-- Toast -->
 <div id="toastWrap" aria-live="polite"></div>
 
@@ -1493,7 +1525,7 @@ const mapRoom = r => ({ ...r, id: r.id, kode: r.kode, nama: r.nama, kapasitas: r
 const mapLoanFields = r => ({ id: r.id, userId: r.user_id, borrowerNama: r.borrower_nama, borrowerTipe: r.borrower_tipe, borrowerNim: r.borrower_nim, borrowerNip: r.borrower_nip, borrowerKelas: r.borrower_kelas, mataKuliah: r.mata_kuliah, tglPinjam: r.tgl_pinjam, tglKembali: r.tgl_kembali, status: r.status });
 const mapLoan = r => ({ ...mapLoanFields(r), projectorId: r.projector_id, jenis: 'lcd' });
 const mapRoomLoan = r => ({ ...mapLoanFields(r), roomId: r.room_id, jenis: 'ruang' });
-const mapNotification = r => ({ id: r.id, userId: r.user_id, borrowerNama: r.borrower_nama, borrowerNim: r.borrower_nim, borrowerKelas: r.borrower_kelas, mataKuliah: r.mata_kuliah, paketKey: r.paket_key, items: r.items, message: r.message, title: r.title || '', type: r.type || 'pengingat_kembali', createdAt: r.created_at, read: r.read === true, createdBy: r.created_by });
+const mapNotification = r => ({ id: r.id, userId: r.user_id, borrowerNama: r.borrower_nama, borrowerNim: r.borrower_nim, borrowerKelas: r.borrower_kelas, mataKuliah: r.mata_kuliah, paketKey: r.paket_key, items: r.items, message: r.message, title: r.title || '', type: r.type || 'pengingat_kembali', createdAt: r.created_at, read: r.read === true, createdBy: r.created_by, senderName: r.sender_name || '', senderUsername: r.sender_username || '' });
 
 async function rpcCall(name, args){
   const { error } = await supabase.rpc(name, args);
@@ -2971,13 +3003,14 @@ function updateBellBadge(){
   const el = $('#bellBadge');
   if (!el) return;
   const admin = currentUser && currentUser.role === 'admin';
+  const unreadMine = currentUser ? (state.notifications || []).filter(n => !n.read && n.userId === currentUser.id).length : 0;
   const pending = admin
-    ? mergedTransactions([...state.loans, ...state.roomLoans]).filter(l => l.status === 'menunggu_verifikasi').length
+    ? mergedTransactions([...state.loans, ...state.roomLoans]).filter(l => l.status === 'menunggu_verifikasi').length + unreadMine
     : (state.notifications || []).filter(n => !n.read).length;
   el.textContent = String(pending);
   el.classList.toggle('zero', pending === 0);
   const bell = $('#bellNotif');
-  if (bell) bell.title = admin ? 'Notifikasi pengembalian menunggu verifikasi' : 'Pengingat dari admin';
+  if (bell) bell.title = admin ? 'Pengembalian menunggu verifikasi & pesan inbox' : 'Pengingat dari admin';
 }
 
 function renderInbox(){
@@ -2991,7 +3024,9 @@ function renderInbox(){
       <div>
         <div class="inbox-title">${esc(n.title || (n.type === 'terlambat' ? 'Peringatan Keterlambatan' : 'Pengingat dari Admin'))}</div>
         <div class="inbox-text">${esc(n.message || '')}</div>
+        ${n.senderName ? `<div class="inbox-date">dari ${esc(n.senderName)}${n.senderUsername ? ' (@' + esc(n.senderUsername) + ')' : ''}</div>` : ''}
         <div class="inbox-date">${esc(fmtDate(n.createdAt))}</div>
+        ${currentUser && currentUser.role === 'admin' && n.createdBy && n.createdBy !== currentUser.id ? `<div style="margin-top:6px"><button type="button" class="mini-btn" data-reply-user="${n.createdBy}">Balas</button></div>` : ''}
       </div>
     </div>`).join('') : '<div class="empty-state"><p>Tidak ada pesan di kotak masuk.</p></div>';
   const badge = $('#navInboxBadge');
@@ -3077,6 +3112,84 @@ async function handleInboxSubmit(e){
   } finally {
     btn.disabled = false;
   }
+}
+
+async function populateAdminRecipients(){
+  const sel = $('#adminMsgRecipient');
+  if (!sel) return;
+  const { data, error } = await supabase.from('admins_public').select('id,nama').order('nama');
+  if (error || !data || !data.length){
+    sel.innerHTML = '<option value="">Tidak ada admin</option>';
+    return;
+  }
+  sel.innerHTML = '<option value="semua">Semua Admin</option>' + data.map(a => '<option value="' + a.id + '">' + esc(a.nama) + '</option>').join('');
+}
+
+async function openAdminMsgModal(){
+  if (!currentUser) return;
+  await populateAdminRecipients();
+  $('#adminMsgError').textContent = '';
+  openModal('adminMsgModal');
+}
+
+async function handleAdminMsgSubmit(e){
+  e.preventDefault();
+  const errEl = $('#adminMsgError');
+  errEl.textContent = '';
+  const recipient = $('#adminMsgRecipient').value;
+  const title = $('#adminMsgSubject').value.trim() || ('Pesan dari ' + (currentUser.nama || 'Pengguna'));
+  const message = $('#adminMsgMessage').value.trim();
+  if (!message) return errEl.textContent = 'Pesan wajib diisi.';
+  let adminIds = [];
+  if (recipient === 'semua'){
+    const { data } = await supabase.from('admins_public').select('id');
+    adminIds = (data || []).map(a => a.id);
+  } else if (recipient) adminIds = [recipient];
+  if (!adminIds.length) return errEl.textContent = 'Tidak ada admin penerima.';
+  const btn = $('#btnSendAdminMsg');
+  btn.disabled = true;
+  try {
+    const rows = adminIds.map(aid => ({
+      user_id: aid,
+      borrower_nama: currentUser.nama || '',
+      borrower_nim: currentUser.nim || currentUser.nip || '',
+      borrower_kelas: currentUser.kelas || '',
+      mata_kuliah: '',
+      paket_key: '',
+      items: '',
+      title,
+      type: 'pesan_user',
+      message,
+      sender_name: currentUser.nama || '',
+      sender_username: currentUser.username || '',
+      created_at: nowLocalValue(),
+      read: false,
+      created_by: currentUser.id
+    }));
+    const { error } = await supabase.from('notifications').insert(rows);
+    if (error) throw error;
+    closeModal('adminMsgModal');
+    $('#formAdminMsg').reset();
+    showToast('Pesan terkirim ke admin.');
+  } catch (err) {
+    console.error(err);
+    errEl.textContent = 'Gagal mengirim pesan. Coba lagi.';
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function replyToUser(userId){
+  openInboxModal();
+  const modeEl = $('#inboxRecipientMode');
+  if (modeEl) modeEl.value = 'user';
+  populateInboxRecipients();
+  const valEl = $('#inboxRecipientValue');
+  if (valEl) valEl.value = userId;
+  const t = $('#inboxTitle');
+  if (t && !t.value) t.value = 'Balasan Admin';
+  const m = $('#inboxMessage');
+  if (m) m.focus();
 }
 
 function renderAll(){
@@ -3808,6 +3921,8 @@ document.addEventListener('click', e => {
   if (resetPass) return resetUserPassword(resetPass.dataset.resetPassword);
   const closeBtn = e.target.closest('[data-close-modal]');
   if (closeBtn) return closeModal(closeBtn.dataset.closeModal);
+  const replyBtn = e.target.closest('[data-reply-user]');
+  if (replyBtn){ replyToUser(replyBtn.dataset.replyUser); return; }
   const inboxItem = e.target.closest('[data-inbox-id]');
   if (inboxItem){ markOneInboxRead(inboxItem.dataset.inboxId); return; }
   const addEdit = e.target.closest('[data-add-edit-item]');
@@ -3998,9 +4113,15 @@ $('#bellNotif').addEventListener('click', () => {
     return;
   }
   const pending = mergedTransactions([...state.loans, ...state.roomLoans]).filter(l => l.status === 'menunggu_verifikasi').length;
-  if (pending === 0) return showToast('Tidak ada notifikasi baru.', 'info');
-  showToast(pending + ' pengembalian menunggu verifikasi.', 'info');
-  switchView('pengembalian');
+  const unreadMine = currentUser ? (state.notifications || []).filter(n => !n.read && n.userId === currentUser.id).length : 0;
+  if (pending === 0 && unreadMine === 0) return showToast('Tidak ada notifikasi baru.', 'info');
+  if (pending > 0){
+    showToast(pending + ' pengembalian menunggu verifikasi.' + (unreadMine ? ' Ada ' + unreadMine + ' pesan inbox baru.' : ''), 'info');
+    switchView('pengembalian');
+  } else {
+    showToast(unreadMine + ' pesan inbox baru dari pengguna.', 'info');
+    switchView('inbox');
+  }
 });
 $('#btnSaveItemEdit').addEventListener('click', saveItemEdit);
 $('#btnExportReport').addEventListener('click', exportReportCsv);
@@ -4053,6 +4174,8 @@ if (btnMyReset) btnMyReset.addEventListener('click', () => {
 $('#btnAddUser').addEventListener('click', () => openUserModal());
 $('#btnOpenInboxModal').addEventListener('click', openInboxModal);
 $('#btnReadAllInbox').addEventListener('click', markNotifsRead);
+$('#btnComposeAdmin').addEventListener('click', openAdminMsgModal);
+$('#formAdminMsg').addEventListener('submit', handleAdminMsgSubmit);
 $('#inboxRecipientMode').addEventListener('change', populateInboxRecipients);
 $('#formInbox').addEventListener('submit', handleInboxSubmit);
 $('#btnSendReset').addEventListener('click', async () => {

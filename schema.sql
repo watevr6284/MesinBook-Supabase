@@ -92,7 +92,9 @@ create table if not exists public.notifications (
   message        text not null default '',
   created_at     text not null default '',
   "read"         boolean not null default false,
-  created_by     uuid
+  created_by     uuid,
+  sender_name    text not null default '',
+  sender_username text not null default ''
 );
 
 create index if not exists loans_user_status_idx       on public.loans (user_id, status);
@@ -582,3 +584,7 @@ grant select, insert, update, delete on all tables in schema public to authentic
 grant select on public.usernames to anon;
 alter default privileges in schema public grant all on tables to service_role;
 alter default privileges in schema public grant select, insert, update, delete on tables to authenticated;
+
+-- View daftar admin (untuk user memilih penerima pesan ke admin)
+create or replace view public.admins_public as select id, nama from public.users where role = 'admin';
+grant select on public.admins_public to authenticated;
