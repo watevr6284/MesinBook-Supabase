@@ -86,6 +86,8 @@ create table if not exists public.notifications (
   borrower_kelas text not null default '',
   mata_kuliah    text not null default '',
   paket_key      text not null default '',
+  title          text not null default '',
+  type           text not null default 'pengingat_kembali',
   items          text not null default '',
   message        text not null default '',
   created_at     text not null default '',

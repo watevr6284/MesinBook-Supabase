@@ -1,0 +1,26 @@
+{
+  "name": "MESINBOOK — Booking Fasilitas Teknik Mesin",
+  "short_name": "MESINBOOK",
+  "description": "Peminjaman LCD proyektor dan ruangan Teknik Mesin",
+  "lang": "id",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F5F4F0",
+  "theme_color": "#F59E0B",
+  "icons": [
+    {
+      "src": "logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "logo-kecil.webp",
+      "sizes": "192x192",
+      "type": "image/webp",
+      "purpose": "any"
+    }
+  ]
+}
