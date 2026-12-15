@@ -2402,7 +2402,7 @@ function renderPengembalian(){
               ${!pendingAll.length && waiting.length && !isAdminPengembalian ? '<span style="color:var(--amber-deep);font-size:.72rem;font-weight:800">MENUNGGU VERIFIKASI</span>' : ''}
               ${!pendingAll.length && !waiting.length ? '<span style="color:var(--muted);font-size:.75rem">Selesai</span>' : ''}
               ${isAdminPengembalian && l.anggota.some(a => a.status === 'dipinjam') ? remindBtnHTML(l) : ''}
-              ${isAdminPengembalian ? editPaketBtnHTML(l) + hapusPaketBtnHTML(l) : ''}
+              ${isAdminPengembalian ? `<button class="mini-btn" type="button" title="Edit Data Peminjam" aria-label="Edit Data Peminjam" data-edit-borrower="${encodeURIComponent(mergedKey(l))}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></button>` + editPaketBtnHTML(l) + hapusPaketBtnHTML(l) : ''}
             </div>
           </td>
         </tr>`;
