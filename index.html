@@ -1201,11 +1201,31 @@ tbody tr:hover{background:#FCFCFA}
 <div class="modal-overlay" id="editItemModal" role="dialog" aria-modal="true" aria-labelledby="editItemTitle">
   <div class="modal">
     <div class="modal-head">
-      <h3 id="editItemTitle">Edit Aset Peminjaman</h3>
+      <h3 id="editItemTitle">Edit Peminjaman</h3>
       <button class="icon-btn" data-close-modal="editItemModal" aria-label="Tutup"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg></button>
     </div>
     <div class="modal-body">
       <p class="hint" id="editItemPaket" style="margin-top:0"></p>
+      <div class="form-row">
+        <div class="field">
+          <label for="editNama">Nama Lengkap <span class="req">*</span></label>
+          <input class="plain-input" type="text" id="editNama" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="editKelas">Kelas <span class="req">*</span></label>
+          <input class="plain-input" type="text" id="editKelas" autocomplete="off">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="field">
+          <label for="editNim">NIM <span class="req">*</span></label>
+          <input class="plain-input" type="text" id="editNim" autocomplete="off" inputmode="numeric" maxlength="9">
+        </div>
+        <div class="field">
+          <label for="editMkInput">Mata Kuliah/Kegiatan <span class="req">*</span></label>
+          <input class="plain-input" type="text" id="editMkInput" autocomplete="off">
+        </div>
+      </div>
       <div id="editItemAddBtns" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"></div>
       <div id="editItemRows"></div>
       <p class="hint" style="margin-top:4px">Untuk item yang masih/akan diverifikasi, unit lama dilepas ke <b>Tersedia</b> dan unit baru diambil. Untuk yang sudah <b>Dikembalikan</b>, hanya referensi di riwayat yang diperbaiki.</p>
@@ -2063,7 +2083,7 @@ const mergedStatusBadge = l => l.status === 'dikembalikan'
     : '<span class="badge dipinjam">Dipinjam</span>';
 const trashIcon = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>';
 const hapusPaketBtnHTML = l => `<button class="mini-btn danger" type="button" title="Hapus transaksi" aria-label="Hapus transaksi" data-del-paket="${l.anggota.map(a => a.jenis + ':' + a.id).join(',')}">${trashIcon}</button>`;
-const editPaketBtnHTML = l => `<button class="mini-btn" type="button" title="Edit item" aria-label="Edit item" data-edit-item="${l.anggota.map(a => a.jenis + ':' + a.id).join(',')}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.83 2.83 0 0 1 4 4L8 20l-5 1 1-5Z"/></svg></button>`;
+const editPaketBtnHTML = l => `<button class="mini-btn" type="button" title="Edit Peminjaman" aria-label="Edit Peminjaman" data-edit-item="${l.anggota.map(a => a.jenis + ':' + a.id).join(',')}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.83 2.83 0 0 1 4 4L8 20l-5 1 1-5Z"/></svg></button>`;
 const remindBtnHTML = l => `<button class="mini-btn remind" type="button" title="Kirim pengingat" aria-label="Kirim pengingat" data-remind="${encodeURIComponent(mergedKey(l))}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></button>`;
 // Kunci unik satu paket pinjaman (dipakai juga saat mengirim pengingat)
 const mergedKey = l => [l.borrowerNama || '', l.borrowerNim || l.borrowerNip || '', l.borrowerKelas || '', mataKuliah(l), l.tglPinjam || ''].join('|');
@@ -2207,8 +2227,7 @@ function renderLoans(){
                 ? `<button class="mini-btn" type="button" title="Kembalikan" aria-label="Kembalikan" data-return-paket-tx="${csvPendingTx}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 10 4 15 9 20"/><path d="M20 4v7a4 4 0 0 1-4 4H4"/></svg></button>`
                 : ''}
               ${isAdmin && l.status !== 'dikembalikan' ? remindBtnHTML(l) : ''}
-              ${isAdmin ? `<button class="mini-btn" type="button" title="Edit Mata Kuliah/Kegiatan" aria-label="Edit Mata Kuliah/Kegiatan" data-edit-mk="${encodeURIComponent(mergedKey(l))}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.83 2.83 0 0 1 4 4L8 20l-5 1 1-5Z"/></svg></button>` : ''}
-              ${isAdmin ? `<button class="mini-btn" type="button" title="Edit Data Peminjam" aria-label="Edit Data Peminjam" data-edit-borrower="${encodeURIComponent(mergedKey(l))}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></button>` : ''}
+              ${isAdmin ? editPaketBtnHTML(l) : ''}
               ${isAdmin ? hapusPaketBtnHTML(l) : ''}
               ${!isAdmin ? '<span style="color:var(--muted);font-size:.75rem">-</span>' : ''}
             </div>
@@ -2402,7 +2421,7 @@ function renderPengembalian(){
               ${!pendingAll.length && waiting.length && !isAdminPengembalian ? '<span style="color:var(--amber-deep);font-size:.72rem;font-weight:800">MENUNGGU VERIFIKASI</span>' : ''}
               ${!pendingAll.length && !waiting.length ? '<span style="color:var(--muted);font-size:.75rem">Selesai</span>' : ''}
               ${isAdminPengembalian && l.anggota.some(a => a.status === 'dipinjam') ? remindBtnHTML(l) : ''}
-              ${isAdminPengembalian ? `<button class="mini-btn" type="button" title="Edit Data Peminjam" aria-label="Edit Data Peminjam" data-edit-borrower="${encodeURIComponent(mergedKey(l))}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></button>` + editPaketBtnHTML(l) + hapusPaketBtnHTML(l) : ''}
+              ${isAdminPengembalian ? editPaketBtnHTML(l) + hapusPaketBtnHTML(l) : ''}
             </div>
           </td>
         </tr>`;
@@ -2595,6 +2614,11 @@ function openItemEdit(csv){
   if (!members.length) return;
   editItemMembers = members;
   editItemRemoved = [];
+  const firstM = members[0] || {};
+  $('#editNama').value = firstM.borrowerNama || '';
+  $('#editNim').value = firstM.borrowerNim || firstM.borrowerNip || '';
+  $('#editKelas').value = firstM.borrowerKelas || '';
+  $('#editMkInput').value = mataKuliah(firstM);
   editItemTemp = members.map(m => ({
     jenis: m.jenis,
     itemId: m.jenis === 'lcd' ? m.projectorId : m.roomId,
@@ -2707,19 +2731,39 @@ async function saveItemEdit(){
   }
   editItemTemp = keptItems;
   const first = editItemMembers[0];
+  const borrowerNama = ($('#editNama') ? $('#editNama').value : '').trim().toUpperCase();
+  const borrowerNim = ($('#editNim') ? $('#editNim').value : '').trim();
+  const borrowerKelas = ($('#editKelas') ? $('#editKelas').value : '').trim().toUpperCase();
+  const borrowerMk = ($('#editMkInput') ? $('#editMkInput').value : '').trim().toUpperCase();
+  if (borrowerNama.length < 3) return showToast('Nama lengkap minimal 3 karakter.', 'error');
+  if (!nimValid(borrowerNim)) return showToast('NIM wajib diisi (angka, maks 9 digit).', 'error');
+  if (!borrowerKelas) return showToast('Kelas wajib diisi.', 'error');
+  if (!borrowerMk) return showToast('Mata Kuliah/Kegiatan wajib diisi.', 'error');
   const borrower = {
     userId: first.userId,
-    borrowerNama: first.borrowerNama,
+    borrowerNama,
     borrowerTipe: first.borrowerTipe,
-    borrowerNim: first.borrowerNim,
+    borrowerNim,
     borrowerNip: first.borrowerNip,
-    borrowerKelas: first.borrowerKelas,
-    mataKuliah: first.mataKuliah
+    borrowerKelas,
+    mataKuliah: borrowerMk
   };
   const tglPinjam = first.tglPinjam;
   btn.disabled = true;
   try {
     if (removedMembers.length) await rpcCall('delete_transactions', { p_members: removedMembers });
+    for (const it of keptItems){
+      if (!it.isNew && it.loanId){
+        const tblB = it.jenis === 'ruang' ? 'room_loans' : 'loans';
+        const { error: bErr } = await supabase.from(tblB).update({
+          borrower_nama: borrowerNama,
+          borrower_nim: borrowerNim,
+          borrower_kelas: borrowerKelas,
+          mata_kuliah: borrowerMk
+        }).eq('id', it.loanId);
+        if (bErr) throw bErr;
+      }
+    }
     const planItems = keptItems.map(it => {
       if (it.isNew) return { jenis: it.jenis, itemId: it.itemId, loanId: null, oldItemId: null, isNew: true, changed: true, loanStatus: 'dipinjam' };
       const loan = it.jenis === 'lcd' ? state.loans.find(l => l.id === it.loanId) : state.roomLoans.find(l => l.id === it.loanId);
@@ -3963,7 +4007,7 @@ $('#btnExportReport').addEventListener('click', exportReportCsv);
 
 // NIM: ketik otomatis hanya angka & maks 9 digit
 // Huruf besar otomatis untuk nama, kelas & mata kuliah
-['paketNama', 'paketKelas', 'paketMataKuliah', 'accNama', 'newUserNama'].forEach(id => $('#' + id).addEventListener('input', e => {
+['paketNama', 'paketKelas', 'paketMataKuliah', 'accNama', 'newUserNama', 'editNama', 'editKelas', 'editMkInput'].forEach(id => $('#' + id).addEventListener('input', e => {
   const pos = e.target.selectionStart;
   e.target.value = e.target.value.toUpperCase();
   try { e.target.setSelectionRange(pos, pos); } catch (err) {}
