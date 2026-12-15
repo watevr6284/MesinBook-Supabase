@@ -1366,6 +1366,8 @@ import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 import { supabaseConfig } from './supabase-config.js';
 
 const supabase = createClient(supabaseConfig.url, supabaseConfig.anonKey);
+const SUPABASE_URL = supabaseConfig.url;
+const SUPABASE_ANON_KEY = supabaseConfig.anonKey;
 const isConfigured = () => supabaseConfig.url && !String(supabaseConfig.url).includes('PROJECT_REF') && supabaseConfig.anonKey && !String(supabaseConfig.anonKey).includes('ISI_');
 const secondaryClient = () => createClient(supabaseConfig.url, supabaseConfig.anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
 let currentAuthUser = null;
@@ -2168,6 +2170,7 @@ function renderUsers(){
         <td>${fmtDate(u.createdAt)}</td>
         <td><div class="row-actions">
           <button class="mini-btn" data-edit-user="${u.id}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.83 2.83 0 0 1 4 4L8 20l-5 1 1-5Z"/></svg>Edit</button>
+          <button class="mini-btn" data-reset-password="${u.id}" title="Reset password"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="9" r="2"/></svg>Reset Password</button>
           ${u.id === currentUser.id
             ? '<span style="color:var(--muted);font-size:.75rem">Akun kamu</span>'
             : (u.role === 'admin' && state.users.filter(x => x.role === 'admin').length <= 1
@@ -2928,6 +2931,38 @@ function deleteUser(id){
 }
 
 /* toggle kolom Mahasiswa (NIM/Kelas) vs Pegawai (NIP/NIK) */
+async function resetUserPassword(userId){
+  const u = userById(userId);
+  if (!u) return;
+  if (!currentUser || currentUser.role !== 'admin') return showToast('Hanya admin yang bisa reset password.', 'error');
+  if (u.id === currentUser.id) return showToast('Kamu tidak bisa reset password sendiri lewat sini.', 'error');
+  if (u.role === 'admin' && state.users.filter(x => x.role === 'admin').length <= 1)
+    return showToast('Minimal harus ada satu akun admin di sistem.', 'error');
+
+  const newPassword = prompt(`Masukkan password baru untuk @${u.username}:`);
+  if (!newPassword) return;
+  if (newPassword.length < 6) return showToast('Password minimal 6 karakter.', 'error');
+
+  openConfirm('Reset Password', `Reset password untuk <b>${esc(u.nama)}</b> (@${esc(u.username)})?<br>Password baru akan menjadi: <b>${esc(newPassword)}</b><br>Berikan password baru ini kepada pemilik akun.`, 'Ya, Reset', async () => {
+    try {
+      const resp = await fetch(`${SUPABASE_URL}/functions/v1/reset-user-password`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ userId: u.id, newPassword })
+      });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.error || 'Gagal reset password');
+      showToast(`Password @${u.username} berhasil direset.`);
+    } catch (err) {
+      console.error(err);
+      showToast('Gagal mereset password. Coba lagi.', 'error');
+    }
+  });
+}
+
 function applyTipeVisibility(prefix){
   const tipeEl = $('#' + prefix + 'Tipe');
   if (!tipeEl) return;
@@ -3439,6 +3474,8 @@ document.addEventListener('click', e => {
   if (rejectBtn){ rejectReturn(resolveMemberCsv(rejectBtn.dataset.reject)); return; }
   const delUser = e.target.closest('[data-delete-user]');
   if (delUser) return deleteUser(delUser.dataset.deleteUser);
+  const resetPass = e.target.closest('[data-reset-password]');
+  if (resetPass) return resetUserPassword(resetPass.dataset.resetPassword);
   const closeBtn = e.target.closest('[data-close-modal]');
   if (closeBtn) return closeModal(closeBtn.dataset.closeModal);
   const addEdit = e.target.closest('[data-add-edit-item]');
