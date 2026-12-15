@@ -2424,12 +2424,14 @@ function notifyReturnEmail(members){
 
 let editItemMembers = [];
 let editItemTemp = [];
+let editItemRemoved = [];
 
 function openItemEdit(csv){
   if (!currentUser || currentUser.role !== 'admin') return showToast('Hanya admin yang bisa mengedit aset.', 'error');
   const members = resolveMemberCsv(csv);
   if (!members.length) return;
   editItemMembers = members;
+  editItemRemoved = [];
   editItemTemp = members.map(m => ({
     jenis: m.jenis,
     itemId: m.jenis === 'lcd' ? m.projectorId : m.roomId,
@@ -2505,6 +2507,11 @@ function addEditItem(jenis){
 }
 
 function removeEditItem(idx){
+  const removed = editItemTemp[idx];
+  if (removed && !removed.isNew && removed.loanId){
+    const rec = { jenis: removed.jenis, id: removed.loanId };
+    if (!editItemRemoved.some(x => x.jenis === rec.jenis && x.id === rec.id)) editItemRemoved.push(rec);
+  }
   editItemTemp.splice(idx, 1);
   renderEditItemRows();
   renderEditItemAddBtns();
@@ -2519,16 +2526,23 @@ async function saveItemEdit(){
     showToast('Tidak ada item.', 'info');
     return closeModal('editItemModal');
   }
-  // sinkronkan pilihan dari dropdown per baris
+  // sinkronkan pilihan dari dropdown per baris (termasuk yang dikosongkan)
   for (let i = 0; i < editItemTemp.length; i++){
     const sel = $('#editItemSel-' + i);
-    if (sel && sel.value) editItemTemp[i].itemId = sel.value;
+    if (sel) editItemTemp[i].itemId = sel.value || null;
   }
-  editItemTemp = editItemTemp.filter(it => it.itemId);
-  if (!editItemTemp.length){
-    showToast('Pilih minimal satu item.', 'error');
+  const clearedExisting = editItemTemp
+    .filter(it => !it.isNew && it.loanId && !it.itemId)
+    .map(it => ({ jenis: it.jenis, id: it.loanId }));
+  const removedMap = new Map();
+  for (const r of [...(editItemRemoved || []), ...clearedExisting]) removedMap.set(r.jenis + ':' + r.id, r);
+  const removedMembers = [...removedMap.values()];
+  const keptItems = editItemTemp.filter(it => it.itemId);
+  if (!keptItems.length){
+    showToast('Paket harus memiliki minimal satu item. Untuk menghapus seluruh paket, gunakan tombol Hapus di tabel.', 'error');
     return;
   }
+  editItemTemp = keptItems;
   const first = editItemMembers[0];
   const borrower = {
     userId: first.userId,
@@ -2542,7 +2556,8 @@ async function saveItemEdit(){
   const tglPinjam = first.tglPinjam;
   btn.disabled = true;
   try {
-    const planItems = editItemTemp.map(it => {
+    if (removedMembers.length) await rpcCall('delete_transactions', { p_members: removedMembers });
+    const planItems = keptItems.map(it => {
       if (it.isNew) return { jenis: it.jenis, itemId: it.itemId, loanId: null, oldItemId: null, isNew: true, changed: true, loanStatus: 'dipinjam' };
       const loan = it.jenis === 'lcd' ? state.loans.find(l => l.id === it.loanId) : state.roomLoans.find(l => l.id === it.loanId);
       const oldItemId = loan ? (it.jenis === 'lcd' ? loan.projectorId : loan.roomId) : it.itemId;
@@ -3517,7 +3532,7 @@ function renderPinjamItems(){
         </select>
       </td>
       <td style="text-align:center">
-        <button type="button" class="mini-btn danger" data-remove-pinjam-item="${idx}">×</button>
+        <button class="mini-btn danger" data-remove-pinjam-item="${idx}">×</button>
       </td>
     </tr>`;
   };
@@ -3526,6 +3541,7 @@ function renderPinjamItems(){
   const ruangRows = indexed.filter(x => x.it.jenis === 'ruang');
   lcdBody.innerHTML = lcdRows.length ? lcdRows.map(x => rowHTML(x.it, x.idx)).join('') : '<tr><td colspan="2" style="text-align:center;color:var(--muted);padding:12px">Belum ada LCD dipilih. Klik "Tambah LCD".</td></tr>';
   ruangBody.innerHTML = ruangRows.length ? ruangRows.map(x => rowHTML(x.it, x.idx)).join('') : '<tr><td colspan="2" style="text-align:center;color:var(--muted);padding:12px">Belum ada ruangan dipilih. Klik "Tambah Ruangan".</td></tr>';
+  renderPinjamPreview();
 }
 
 

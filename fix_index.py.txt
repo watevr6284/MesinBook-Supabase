@@ -1,0 +1,97 @@
+import io, re
+import sys
+
+p = r"C:\Users\POLTEKBA-PC57\Documents\Default Project\MesinBook - Supabase/index.html"
+
+s = io.open(p, "r", encoding="utf-8").read()
+orig = len(s)
+
+def rep(old, new, name):
+    global s
+    n = s.count(old)
+    print(name, "count:", n)
+    if n == 0:
+        print("  PERINGATAN: tidak ditemukan!")
+    elif n > 1:
+        print("  PERINGATAN: ditemukan", n, "kali (hanya yang pertama diubah)")
+    s = s.replace(old, new, 1)
+
+# ── 1. Ganti fungsi renderPinjamItems lengkap ──────────────────────────
+OLD_FUNC = """function renderPinjamItems(){
+  const tbody = $('#pinjamItemsBody');
+  if (!tbody) return;
+  tbody.innerHTML = pinjamItems.length === 0
+    ? '<tr><td colspan="3" style="text-align:center;color:var(--muted);padding:12px">Belum ada item dipilih. Klik "Tambah Item".</td></tr>'
+    : pinjamItems.map((it, idx) => {
+        const avail = getAvailableItems(it.jenis, it.itemId);
+        const cur = (it.jenis === 'lcd' ? state.projectors : state.rooms).find(p => p.id === it.itemId);
+        return `<tr>
+          <td style="font-size:.78rem">${it.jenis === 'lcd' ? 'LCD' : 'Ruang'}</td>
+          <td>
+            <select class="plain-input" id="pinjamItemSel-${idx}" style="width:100%;font-size:.78rem;padding:6px 8px">
+              <option value="">-- Pilih ${it.jenis === 'lcd' ? 'LCD' : 'Ruangan'} --</option>
+              ${avail.map(p => '<option value="' + p.id + '" ' + (p.id === it.itemId ? 'selected' : '') + '>' + esc((it.jenis === 'lcd' ? p.kode + ' - ' : '') + p.nama) + '</option>').join('')}
+            </select>
+          </td>
+          <td style="text-align:center">
+            <button class="mini-btn danger" data-remove-pinjam-item="${idx}">×</button>
+          </td>
+        </tr>`;
+      }).join('');
+}"""
+
+NEW_FUNC = """function renderPinjamItems(){
+  const lcdBody = $('#pinjamLcdBody');
+  const ruangBody = $('#pinjamRuangBody');
+  if (!lcdBody || !ruangBody) return;
+  const rowHTML = (it, idx) => {
+    const pool = it.jenis === 'lcd' ? state.projectors : state.rooms;
+    const avail = getAvailableItems(it.jenis, it.itemId);
+    const cur = (pool || []).find(p => p.id === it.itemId);
+    let opts = '';
+    if (cur) opts += '<option value="' + cur.id + '" selected>' + esc((it.jenis === 'lcd' ? cur.kode + ' - ' : '') + cur.nama) + '</option>';
+    opts += avail.map(p => '<option value="' + p.id + '">' + esc((it.jenis === 'lcd' ? p.kode + ' - ' : '') + p.nama) + '</option>').join('');
+    return `<tr>
+      <td>
+        <select class="plain-input" id="pinjamItemSel-${idx}" style="width:100%;font-size:.78rem;padding:6px 8px">
+          <option value="">-- Pilih ${it.jenis === 'lcd' ? 'LCD' : 'Ruangan'} yang tersedia --</option>
+          ${opts}
+        </select>
+      </td>
+      <td style="text-align:center">
+        <button class="mini-btn danger" data-remove-pinjam-item="${idx}">×</button>
+      </td>
+    </tr>`;
+  };
+  const indexed = pinjamItems.map((it, idx) => ({ it, idx }));
+  const lcdRows = indexed.filter(x => x.it.jenis === 'lcd');
+  const ruangRows = indexed.filter(x => x.it.jenis === 'ruang');
+  lcdBody.innerHTML = lcdRows.length ? lcdRows.map(x => rowHTML(x.it, x.idx)).join('') : '<tr><td colspan="2" style="text-align:center;color:var(--muted);padding:12px">Belum ada LCD dipilih. Klik "Tambah LCD".</td></tr>';
+  ruangBody.innerHTML = ruangRows.length ? ruangRows.map(x => rowHTML(x.it, x.idx)).join('') : '<tr><td colspan="2" style="text-align:center;color:var(--muted);padding:12px">Belum ada ruangan dipilih. Klik "Tambah Ruangan".</td></tr>';
+  renderPinjamPreview();
+}"""
+
+rep(OLD_FUNC, NEW_FUNC, "renderPinjamItems")
+
+# ── 2. Tambah event listener dropdown ─────────────────────────────────
+OLD_LISTENER = """document.addEventListener('click', e => {
+  const borrow = e.target.closest('[data-borrow]');"""
+
+NEW_LISTENER = """document.addEventListener('change', e => {
+  if (e.target && e.target.id && e.target.id.startsWith('pinjamItemSel-')){
+    const idx = Number(e.target.id.replace('pinjamItemSel-', ''));
+    if (!isNaN(idx) && pinjamItems[idx]){
+      if (!e.target.value) pinjamItems[idx].itemId = null;
+      else pinjamItems[idx].itemId = e.target.value;
+      renderPinjamItems();
+    }
+  }
+});
+document.addEventListener('click', e => {
+  const borrow = e.target.closest('[data-borrow]');"""
+
+rep(OLD_LISTENER, NEW_LISTENER, "event listener dropdown")
+
+io.open(p, "w", encoding="utf-8", newline="").write(s)
+print("OK; len delta:", len(s) - orig)
+print("Selesai. Silakan buat ulang zip dan deploy ke Vercel.")
