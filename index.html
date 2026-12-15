@@ -3541,7 +3541,6 @@ function renderPinjamItems(){
   const ruangRows = indexed.filter(x => x.it.jenis === 'ruang');
   lcdBody.innerHTML = lcdRows.length ? lcdRows.map(x => rowHTML(x.it, x.idx)).join('') : '<tr><td colspan="2" style="text-align:center;color:var(--muted);padding:12px">Belum ada LCD dipilih. Klik "Tambah LCD".</td></tr>';
   ruangBody.innerHTML = ruangRows.length ? ruangRows.map(x => rowHTML(x.it, x.idx)).join('') : '<tr><td colspan="2" style="text-align:center;color:var(--muted);padding:12px">Belum ada ruangan dipilih. Klik "Tambah Ruangan".</td></tr>';
-  renderPinjamPreview();
 }
 
 
