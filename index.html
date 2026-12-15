@@ -2548,15 +2548,45 @@ async function saveItemEdit(){
       const oldItemId = loan ? (it.jenis === 'lcd' ? loan.projectorId : loan.roomId) : it.itemId;
       return { jenis: it.jenis, itemId: it.itemId, loanId: it.loanId, oldItemId, isNew: false, changed: oldItemId !== it.itemId, loanStatus: loan ? loan.status : 'dipinjam' };
     });
-    await rpcCall('save_item_edit', { p_items: planItems, p_borrower: borrower, p_tgl_pinjam: tglPinjam });
-    closeModal('editItemModal');
-    showToast('Aset peminjaman berhasil diperbarui.');
-  } catch (err) {
-    console.error(err);
-    const map = { UNIT_TAKEN: 'Pilih item yang masih Tersedia.', UNIT_GONE: 'Item sudah tidak ada.', LOAN_GONE: 'Data pinjaman tidak ditemukan.' };
-    errEl.textContent = (err && map[err.message]) ? map[err.message] : 'Gagal menyimpan. Coba lagi. (' + (err && err.code ? err.code : '') + ') ' + (err && err.message ? err.message : '');
-  } finally {
-    btn.disabled = false;
+    for (const it of editItemTemp){
+  const coll = it.jenis === 'lcd' ? 'projectors' : 'rooms';
+  const loanColl = it.jenis === 'lcd' ? 'loans' : 'room_loans';
+  const idField = it.jenis === 'lcd' ? 'projectorId' : 'roomId';
+  
+  if (it.isNew){
+    // ... kode tambah item baru (tetap sama)
+  } else {
+    const oldRef = doc(db, loanColl, it.loanId);
+    const oldSnap = await tx.get(oldRef);
+    if (!oldSnap.exists()) throw new Error('LOAN_GONE');
+    const oldItemId = oldSnap.data()[idField];
+    const loanStatus = oldSnap.data().status;
+    const changed = oldItemId !== it.itemId;
+    
+    // Jika item dikosongkan (dihapus dari paket)
+    if (!it.itemId) {
+      if (loanStatus !== 'dikembalikan') {
+        tx.update(doc(db, coll, oldItemId), { status: 'tersedia' });
+      }
+      tx.delete(oldRef);
+      continue;
+    }
+    
+    let ref = null;
+    if (changed){
+      ref = doc(db, coll, it.itemId);
+      const snap = await tx.get(ref);
+      if (!snap.exists()) throw new Error('UNIT_GONE');
+      if (loanStatus !== 'dikembalikan' && String(snap.data().status || '').trim().toLowerCase() !== 'tersedia') throw new Error('UNIT_TAKEN');
+    }
+    
+    if (changed){
+      if (loanStatus !== 'dikembalikan'){
+        tx.update(doc(db, coll, oldItemId), { status: 'tersedia' });
+        tx.update(ref, { status: 'dipinjam' });
+      }
+      tx.update(oldRef, { [idField]: it.itemId });
+    }
   }
 }
 
