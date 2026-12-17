@@ -1611,9 +1611,17 @@ const itemOf = l => l.jenis === 'ruang' ? roomById(l.roomId) : projectorById(l.p
 function startSubscriptions(){
   stopSubscriptions();
   const subscribeTable = (tableName, apply) => {
-    const refresh = async () => {
-      try { apply(await fetchTable(tableName)); } catch (e) { console.error(e); }
-      if (currentUser) renderAll();
+    let refreshTimer = null;
+    let refreshInFlight = false;
+    const refresh = () => {
+      if (refreshTimer || refreshInFlight) return;
+      refreshTimer = setTimeout(async () => {
+        refreshTimer = null;
+        refreshInFlight = true;
+        try { apply(await fetchTable(tableName)); } catch (e) { console.error(e); }
+        refreshInFlight = false;
+        if (currentUser) renderAll();
+      }, 150);
     };
     refresh();
     const ch = supabase.channel('mesinbook-' + tableName + '-' + Math.random().toString(36).slice(2))
@@ -1868,6 +1876,7 @@ function switchView(view){
   $('#sidebar').classList.remove('open');
   $('#sidebarOverlay').classList.remove('show');
   window.scrollTo({ top: 0 });
+  renderActiveView();
 }
 
 /* =====================================================================
@@ -3259,14 +3268,25 @@ function notifyPush(uid, title, body){
   } catch (e) {}
 }
 
+function renderActiveView(){
+  if (!currentUser) return;
+  switch (currentView){
+    case 'dashboard': renderDashboard(); break;
+    case 'pinjam': renderPinjamItems(); break;
+    case 'pengembalian': renderPengembalian(); break;
+    case 'pinjaman-saya': renderMyLoans(); break;
+    case 'inbox': renderInbox(); break;
+    case 'proyektor': renderProjectors(); break;
+    case 'ruang-data': if (currentUser.role === 'admin') renderRuangData(); break;
+    case 'peminjaman': renderLoans(); break;
+    case 'laporan': if (currentUser.role === 'admin') renderReport(); break;
+    case 'pengguna': if (currentUser.role === 'admin') renderUsers(); break;
+    default: renderDashboard(); break;
+  }
+}
+
 function renderAll(){
-  renderDashboard();
-  renderProjectors();
-  renderLoans();
-  renderPengembalian();
-  renderMyLoans();
-  renderPinjamItems();
-  if (currentUser.role === 'admin'){ renderReport(); renderUsers(); renderRuangData(); }
+  renderActiveView();
   renderNotifBanner();
   renderInbox();
   updateBellBadge();
