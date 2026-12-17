@@ -17,5 +17,6 @@
 
 export const supabaseConfig = {
   url: 'https://cguvrptdjwfbitsictok.supabase.co',
-  anonKey: 'sb_publishable_wSPb9g1NfWy4YocFqYqwZg_IY0APooT'
+  anonKey: 'sb_publishable_wSPb9g1NfWy4YocFqYqwZg_IY0APooT',
+  vapidPublicKey: 'BDuWfhaEkh6v7k--3z8tME7OdEK52e02wBZwlMuyqFSrJFvTS-2rQW-uJ7H-OzeJ4j-2sV7M3TKEkzgAzVkV7-k'
 };
