@@ -2520,7 +2520,6 @@ function renderPengembalian(){
                 ? `<button class="mini-btn" type="button" title="Verifikasi" aria-label="Verifikasi" data-verify="${csvWaiting}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 10"/></svg></button><button class="mini-btn danger" type="button" title="Tolak" aria-label="Tolak" data-reject="${csvWaiting}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>`
                 : ''}
               ${!pendingAll.length && waiting.length && !isAdminPengembalian ? '<span style="color:var(--amber-deep);font-size:.72rem;font-weight:800">MENUNGGU VERIFIKASI</span>' : ''}
-              ${!pendingAll.length && !waiting.length ? '<span style="color:var(--muted);font-size:.75rem">Selesai</span>' : ''}
               ${isAdminPengembalian && l.anggota.some(a => a.status === 'dipinjam') ? remindBtnHTML(l) : ''}
               ${isAdminPengembalian ? editPaketBtnHTML(l) + hapusPaketBtnHTML(l) : ''}
             </div>
