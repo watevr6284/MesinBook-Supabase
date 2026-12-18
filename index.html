@@ -495,58 +495,6 @@ tbody tr:hover{background:#FCFCFA}
   .toast{max-width:none}
 }
 
-/* tabel Pengembalian & Pinjaman Saya pas lebar layar di HP/tablet kecil */
-@media (max-width:768px){
-  #view-pengembalian .table-scroll,#view-pinjaman-saya .table-scroll{overflow-x:hidden}
-  #view-pengembalian table,#view-pinjaman-saya table{table-layout:fixed;width:100%}
-  #view-pengembalian th,#view-pengembalian td,#view-pinjaman-saya th,#view-pinjaman-saya td{overflow-wrap:anywhere;word-break:break-word}
-  #view-pengembalian th:nth-child(2),#view-pengembalian td:nth-child(2),
-  #view-pengembalian th:nth-child(8),#view-pengembalian td:nth-child(8),
-  #view-pinjaman-saya th:nth-child(2),#view-pinjaman-saya td:nth-child(2){display:none}
-  #view-pengembalian th:nth-child(1){width:16%}
-  #view-pengembalian th:nth-child(3){width:10%}
-  #view-pengembalian th:nth-child(4){width:16%}
-  #view-pengembalian th:nth-child(5){width:16%}
-  #view-pengembalian th:nth-child(6){width:14%}
-  #view-pengembalian th:nth-child(7){width:10%}
-  #view-pengembalian th:nth-child(9){width:10%}
-  #view-pengembalian th:nth-child(10){width:8%}
-  #view-pinjaman-saya th:nth-child(1){width:18%}
-  #view-pinjaman-saya th:nth-child(3){width:11%}
-  #view-pinjaman-saya th:nth-child(4){width:17%}
-  #view-pinjaman-saya th:nth-child(5){width:17%}
-  #view-pinjaman-saya th:nth-child(6){width:15%}
-  #view-pinjaman-saya th:nth-child(7){width:9%}
-  #view-pinjaman-saya th:nth-child(8){width:8%}
-  #view-pengembalian .badge,#view-pinjaman-saya .badge{white-space:normal;text-align:center}
-}
-
-/* pengaman lebar layar (semua ukuran) */
-html,body{overflow-x:hidden}
-.main,.content,.card,.panel-grid>*,.stats-grid>*{min-width:0}
-@media (max-width:480px){
-  .content{padding:14px 10px 36px}
-  .topbar{padding:10px 12px;gap:8px}
-  .topbar h1{font-size:1rem}
-  .card-head{flex-wrap:wrap;gap:8px}
-  .card-head h3{font-size:.95rem}
-  .toolbar{gap:8px}
-  .search-wrap{flex:1 1 100%}
-  .search-wrap input{width:100%}
-  .modal{width:94vw;max-width:94vw}
-  .modal-body{padding:16px}
-  .modal-foot{flex-wrap:wrap;padding:4px 16px 16px}
-  .modal-foot .btn{flex:1 1 auto;justify-content:center}
-  .stat-card{padding:14px}
-  .table-compact{font-size:.72rem}
-  .table-compact th,.table-compact td{padding:6px 7px}
-  .mini-btn{padding:5px 7px}
-  .row-actions{flex-wrap:wrap}
-  .kelas-name{min-width:44px;font-size:.72rem}
-  input,select,textarea{font-size:16px}
-  #toastWrap{left:10px;right:10px;bottom:12px}
-}
-
 /* statistik per kelas */
 .kelas-row{display:flex;align-items:center;gap:10px;padding:7px 2px;border-bottom:1px dashed var(--line)}
 .kelas-row:last-child{border-bottom:none}
