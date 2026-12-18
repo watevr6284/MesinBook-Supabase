@@ -549,6 +549,15 @@ tbody tr:hover{background:#FCFCFA}
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
         <span>Supabase belum dikonfigurasi. Buka <b>supabase-config.js</b> di folder aplikasi, isi dengan URL &amp; anon key project Supabase kamu, lalu muat ulang halaman ini.</span>
       </div>
+      <div style="display:flex;gap:10px;align-items:flex-start;background:#FEF2F2;border:1px solid #FECACA;border-left:4px solid #EF4444;border-radius:12px;padding:12px 14px;margin-bottom:16px" role="alert">
+        <span style="flex:0 0 auto;margin-top:2px;color:#DC2626"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 1 1.7 3h17a2 2 0 0 1 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
+        <div style="font-size:.83rem;line-height:1.55;color:#7F1D1D">
+          <div style="font-weight:800;letter-spacing:.02em">PERHATIAN!</div>
+          <p style="margin:4px 0 0">Setiap peminjaman <b>WAJIB meninggalkan kartu peminjaman</b> sebagai bukti administrasi.</p>
+          <p style="margin:4px 0 0">Akun akan <b>DIBLOKIR SECARA OTOMATIS</b> apabila melakukan peminjaman tanpa meninggalkan kartu peminjaman.</p>
+          <p style="margin:4px 0 0">Mohon patuhi ketentuan yang berlaku. Terima kasih.</p>
+        </div>
+      </div>
       <h2 id="authTitle">Login Admin</h2>
       <p class="sub" id="authSub">Masuk dengan akun kelas (Mahasiswa) atau akun Admin.</p>
 
@@ -1825,6 +1834,7 @@ async function logout(){
   stopSubscriptions();
   state = { users: [], projectors: [], loans: [], rooms: [], roomLoans: [], notifications: [] };
   currentAuthUser = null;
+  try { sessionStorage.removeItem('mb-session-ok'); } catch (e) {}
   await supabase.auth.signOut();
 }
 
@@ -4439,6 +4449,14 @@ supabase.auth.onAuthStateChange(async (_event, session) => {
     if (error) throw error;
     const data = profile ? mapUser(profile) : null;
     if (data && (data.role === 'admin' || data.role === 'user')){
+      const sameTab = (() => { try { return sessionStorage.getItem('mb-session-ok') === '1'; } catch (e) { return true; } })();
+      const freshLogin = _event === 'SIGNED_IN';
+      if (data.role === 'user' && !sameTab && !freshLogin){
+        await supabase.auth.signOut();
+        showToast('Sesi berakhir. Silakan login kembali.', 'warning');
+        return;
+      }
+      try { sessionStorage.setItem('mb-session-ok', '1'); } catch (e) {}
       currentUser = { id: fbUser.id, ...data };
       startSubscriptions();
       enterApp();
