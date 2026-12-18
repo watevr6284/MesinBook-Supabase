@@ -495,6 +495,32 @@ tbody tr:hover{background:#FCFCFA}
   .toast{max-width:none}
 }
 
+/* tabel Pengembalian & Pinjaman Saya pas lebar layar di HP/tablet kecil */
+@media (max-width:768px){
+  #view-pengembalian .table-scroll,#view-pinjaman-saya .table-scroll{overflow-x:hidden}
+  #view-pengembalian table,#view-pinjaman-saya table{table-layout:fixed;width:100%}
+  #view-pengembalian th,#view-pengembalian td,#view-pinjaman-saya th,#view-pinjaman-saya td{overflow-wrap:anywhere;word-break:break-word}
+  #view-pengembalian th:nth-child(2),#view-pengembalian td:nth-child(2),
+  #view-pengembalian th:nth-child(8),#view-pengembalian td:nth-child(8),
+  #view-pinjaman-saya th:nth-child(2),#view-pinjaman-saya td:nth-child(2){display:none}
+  #view-pengembalian th:nth-child(1){width:16%}
+  #view-pengembalian th:nth-child(3){width:10%}
+  #view-pengembalian th:nth-child(4){width:16%}
+  #view-pengembalian th:nth-child(5){width:16%}
+  #view-pengembalian th:nth-child(6){width:14%}
+  #view-pengembalian th:nth-child(7){width:10%}
+  #view-pengembalian th:nth-child(9){width:10%}
+  #view-pengembalian th:nth-child(10){width:8%}
+  #view-pinjaman-saya th:nth-child(1){width:18%}
+  #view-pinjaman-saya th:nth-child(3){width:11%}
+  #view-pinjaman-saya th:nth-child(4){width:17%}
+  #view-pinjaman-saya th:nth-child(5){width:17%}
+  #view-pinjaman-saya th:nth-child(6){width:15%}
+  #view-pinjaman-saya th:nth-child(7){width:9%}
+  #view-pinjaman-saya th:nth-child(8){width:8%}
+  #view-pengembalian .badge,#view-pinjaman-saya .badge{white-space:normal;text-align:center}
+}
+
 /* pengaman lebar layar (semua ukuran) */
 html,body{overflow-x:hidden}
 .main,.content,.card,.panel-grid>*,.stats-grid>*{min-width:0}
