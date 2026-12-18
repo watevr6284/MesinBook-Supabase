@@ -1795,10 +1795,12 @@ async function handleLogin(e){
       errorEl.textContent = 'Username atau password salah. Coba lagi.';
       return;
     }
+    try { sessionStorage.setItem('mb-session-ok', '1'); } catch (e) {}
     const { error: signErr } = await supabase.auth.signInWithPassword({ email: nameRow.email, password });
     if (signErr) throw signErr;
     // onAuthStateChange yang menangani masuk ke aplikasi
   } catch (err) {
+    try { sessionStorage.removeItem('mb-session-ok'); } catch (e) {}
     errorEl.textContent = firebaseErrorMessage(err);
     $('#loginPassword').value = '';
     $('#loginPassword').focus();
@@ -4428,6 +4430,8 @@ if (!isConfigured()){
   $('#appScreen').classList.add('hidden');
 }
 
+window.addEventListener('pagehide', () => { try { sessionStorage.removeItem('mb-session-ok'); } catch (e) {} });
+
 supabase.auth.onAuthStateChange(async (_event, session) => {
   const fbUser = session ? session.user : null;
   currentAuthUser = fbUser;
@@ -4449,8 +4453,7 @@ supabase.auth.onAuthStateChange(async (_event, session) => {
     const data = profile ? mapUser(profile) : null;
     if (data && (data.role === 'admin' || data.role === 'user')){
       const sameTab = (() => { try { return sessionStorage.getItem('mb-session-ok') === '1'; } catch (e) { return true; } })();
-      const freshLogin = _event === 'SIGNED_IN';
-      if (data.role === 'user' && !sameTab && !freshLogin){
+      if (data.role === 'user' && !sameTab){
         await supabase.auth.signOut();
         showToast('Sesi berakhir. Silakan login kembali.', 'warning');
         return;
