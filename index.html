@@ -1627,9 +1627,15 @@ const roomById = id => state.rooms.find(r => r.id === id);
 const itemOf = l => l.jenis === 'ruang' ? roomById(l.roomId) : projectorById(l.projectorId);
 
 /* Langganan perubahan data secara live — semua perangkat tersinkron otomatis */
+let renderAllTimer = null;
+function scheduleRenderAll(){
+  if (renderAllTimer) return;
+  renderAllTimer = setTimeout(() => { renderAllTimer = null; if (currentUser) renderAll(); }, 120);
+}
+
 function startSubscriptions(){
   stopSubscriptions();
-  const subscribeTable = (tableName, apply) => {
+  const subscribeTable = (tableName, apply, applyChange) => {
     let refreshTimer = null;
     let refreshInFlight = false;
     const refresh = () => {
@@ -1637,21 +1643,31 @@ function startSubscriptions(){
       refreshTimer = setTimeout(async () => {
         refreshTimer = null;
         refreshInFlight = true;
-        try { apply(await fetchTable(tableName)); } catch (e) { console.error(e); }
+        try { apply(await fetchTable(tableName)); dataVersion++; } catch (e) { console.error(e); }
         refreshInFlight = false;
         if (currentUser) renderAll();
       }, 150);
     };
     refresh();
     const ch = supabase.channel('mesinbook-' + tableName + '-' + Math.random().toString(36).slice(2))
-      .on('postgres_changes', { event: '*', schema: 'public', table: tableName }, () => refresh())
+      .on('postgres_changes', { event: '*', schema: 'public', table: tableName }, (payload) => {
+        if (applyChange){
+          try { applyChange(payload); dataVersion++; scheduleRenderAll(); }
+          catch (e) { console.error(e); refresh(); }
+        } else refresh();
+      })
       .subscribe();
     unsubs.push(() => supabase.removeChannel(ch));
   };
-  subscribeTable('projectors', rows => { state.projectors = rows.map(mapProjector); });
-  subscribeTable('loans', rows => { state.loans = rows.map(mapLoan); });
-  subscribeTable('rooms', rows => { state.rooms = rows.map(mapRoom); });
-  subscribeTable('room_loans', rows => { state.roomLoans = rows.map(mapRoomLoan); });
+  const upsertById = (arr, row) => { const i = arr.findIndex(x => x.id === row.id); if (i >= 0) arr[i] = row; else arr.push(row); };
+  subscribeTable('projectors', rows => { state.projectors = rows.map(mapProjector); },
+    p => { if (p.eventType === 'DELETE') state.projectors = state.projectors.filter(x => x.id !== p.old.id); else upsertById(state.projectors, mapProjector(p.new)); });
+  subscribeTable('loans', rows => { state.loans = rows.map(mapLoan); },
+    p => { if (p.eventType === 'DELETE') state.loans = state.loans.filter(x => x.id !== p.old.id); else upsertById(state.loans, mapLoan(p.new)); });
+  subscribeTable('rooms', rows => { state.rooms = rows.map(mapRoom); },
+    p => { if (p.eventType === 'DELETE') state.rooms = state.rooms.filter(x => x.id !== p.old.id); else upsertById(state.rooms, mapRoom(p.new)); });
+  subscribeTable('room_loans', rows => { state.roomLoans = rows.map(mapRoomLoan); },
+    p => { if (p.eventType === 'DELETE') state.roomLoans = state.roomLoans.filter(x => x.id !== p.old.id); else upsertById(state.roomLoans, mapRoomLoan(p.new)); });
   (async () => {
     const refreshNotif = async () => {
       try {
@@ -1680,6 +1696,13 @@ function startSubscriptions(){
       state.users = rows.map(mapUser);
       const me = state.users.find(u => u.id === currentUser.id);
       if (me) Object.assign(currentUser, me);
+    }, p => {
+      if (p.eventType === 'DELETE') state.users = state.users.filter(x => x.id !== p.old.id);
+      else {
+        upsertById(state.users, mapUser(p.new));
+        const me = state.users.find(u => u.id === currentUser.id);
+        if (me) Object.assign(currentUser, me);
+      }
     });
   } else {
     state.users = [];
@@ -2151,7 +2174,11 @@ const remindBtnHTML = l => `<button class="mini-btn remind" type="button" title=
 // Kunci unik satu paket pinjaman (dipakai juga saat mengirim pengingat)
 const mergedKey = l => [l.borrowerNama || '', l.borrowerNim || l.borrowerNip || '', l.borrowerKelas || '', mataKuliah(l), l.tglPinjam || ''].join('|');
 // Gabungkan paket pinjaman LCD + Ruang yang dibuat dalam satu pengajuan (sama: nama, NIM, kelas, mata kuliah, waktu pinjam)
+let dataVersion = 0;
+let _mergedCache = { version: -1, value: null };
 const mergedTransactions = rows => {
+  const cacheable = rows && rows.length === (state.loans.length + state.roomLoans.length);
+  if (cacheable && _mergedCache.version === dataVersion && _mergedCache.value) return _mergedCache.value.slice();
   const map = new Map();
   for (const l of rows){
     const key = mergedKey(l);
@@ -2181,6 +2208,7 @@ const mergedTransactions = rows => {
     });
   }
   out.sort((a, b) => String(a.tglPinjam).localeCompare(b.tglPinjam));
+  if (cacheable) _mergedCache = { version: dataVersion, value: out.slice() };
   return out;
 };
 
