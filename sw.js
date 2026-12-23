@@ -1,6 +1,6 @@
 /* MESINBOOK service worker — cache app shell (stale-while-revalidate).
    Panggilan ke Supabase (data) SELALU ke jaringan, tidak pernah dari cache. */
-const CACHE = 'mesinbook-v1';
+const CACHE = 'mesinbook-v2';
 const ASSETS = ['./', './index.html', './supabase-config.js', './logo-kecil.webp', './logo.png', './manifest.json'];
 
 self.addEventListener('install', e => {

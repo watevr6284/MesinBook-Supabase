@@ -4471,6 +4471,7 @@ async function resyncAllData(){
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') resyncAllData(); });
 window.addEventListener('focus', () => resyncAllData());
+setInterval(() => { if (document.visibilityState === 'visible') resyncAllData(); }, 20000);
 
 supabase.auth.onAuthStateChange(async (_event, session) => {
   const fbUser = session ? session.user : null;
