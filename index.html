@@ -1663,7 +1663,7 @@ function startSubscriptions(){
           catch (e) { console.error(e); refresh(); }
         } else refresh();
       })
-      .subscribe();
+      .subscribe((status) => { if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') refresh(); });
     unsubs.push(() => supabase.removeChannel(ch));
   };
   const upsertById = (arr, row) => { const i = arr.findIndex(x => x.id === row.id); if (i >= 0) arr[i] = row; else arr.push(row); };
@@ -1695,7 +1695,7 @@ function startSubscriptions(){
     await refreshNotif();
     const ch = supabase.channel('mesinbook-notif-' + Math.random().toString(36).slice(2))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications' }, () => refreshNotif())
-      .subscribe();
+      .subscribe((status) => { if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') refreshNotif(); });
     unsubs.push(() => supabase.removeChannel(ch));
   })();
   if (currentUser && currentUser.role === 'admin'){
@@ -4429,6 +4429,37 @@ if (!isConfigured()){
 }
 
 window.addEventListener('pagehide', () => { try { sessionStorage.removeItem('mb-session-ok'); } catch (e) {} });
+
+let lastResyncAt = 0;
+async function resyncAllData(){
+  if (!currentUser) return;
+  const nowMs = Date.now();
+  if (nowMs - lastResyncAt < 10000) return;
+  lastResyncAt = nowMs;
+  try {
+    const [p, l, r, rl] = await Promise.all([
+      fetchTable('projectors'), fetchTable('loans'), fetchTable('rooms'), fetchTable('room_loans')
+    ]);
+    state.projectors = p.map(mapProjector);
+    state.loans = l.map(mapLoan);
+    state.rooms = r.map(mapRoom);
+    state.roomLoans = rl.map(mapRoomLoan);
+    if (currentUser.role === 'admin'){
+      const us = await fetchTable('users');
+      state.users = us.map(mapUser);
+      const me = state.users.find(u => u.id === currentUser.id);
+      if (me) Object.assign(currentUser, me);
+    }
+    let q = supabase.from('notifications').select('*');
+    if (currentUser.role !== 'admin') q = q.eq('user_id', currentUser.id);
+    const { data: nd } = await q;
+    if (nd) state.notifications = nd.map(mapNotification);
+    dataVersion++;
+    renderAll();
+  } catch (e) { console.error(e); }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') resyncAllData(); });
+window.addEventListener('focus', () => resyncAllData());
 
 supabase.auth.onAuthStateChange(async (_event, session) => {
   const fbUser = session ? session.user : null;
